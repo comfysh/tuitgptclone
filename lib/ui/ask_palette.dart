@@ -10,6 +10,8 @@ import '../core/format.dart';
 import '../core/insights.dart';
 import '../core/strings.dart';
 import '../lms/changes.dart';
+import 'calendar_export.dart';
+import 'focus_page.dart';
 import 'courses_screen.dart' show CourseDetailPage;
 import 'deadlines_screen.dart' show showAssignmentSheet;
 import 'files.dart' show downloadAndOpen;
@@ -175,6 +177,8 @@ class _AskPanelState extends State<_AskPanel> {
         (s['askGoTo'], pages),
         (s['askActions'], [
           _Entry(Icons.refresh_rounded, muted, s['refresh'], (host) => unawaited(host.read<AppState>().refresh())),
+          _Entry(Icons.event_available_rounded, muted, s['calExport'], (host) => unawaited(exportCalendar(host))),
+          _Entry(Icons.timer_outlined, muted, s['fcStartFocus'], (host) => unawaited(FocusPage.open(host))),
         ]),
       ];
     }

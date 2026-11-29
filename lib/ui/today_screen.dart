@@ -12,6 +12,7 @@ import '../core/timetable.dart';
 import '../lms/changes.dart';
 import '../lms/models.dart';
 import 'cards.dart' show deadlineLabel;
+import 'focus_page.dart' show FocusCard;
 import 'inbox_screen.dart' show InboxRow;
 import 'courses_screen.dart';
 import 'deadlines_screen.dart';
@@ -159,6 +160,10 @@ class _TodayScreenState extends State<TodayScreen> {
                   TodaySection.tomorrow: [
                     SectionHeader(s['tdTomorrow'], padding: const EdgeInsets.fromLTRB(2, 18, 2, 8)),
                     _Tomorrow(slots: tomorrow),
+                  ],
+                  TodaySection.focus: [
+                    SectionHeader(s['fcSection'], padding: const EdgeInsets.fromLTRB(2, 18, 2, 8)),
+                    const FocusCard(),
                   ],
                   TodaySection.workload: [const WorkloadCard(onToday: true)],
                   TodaySection.attendance: [

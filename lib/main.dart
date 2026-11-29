@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'app_state.dart';
 import 'core/format.dart';
 import 'services/desktop_tray.dart';
+import 'services/keep_alive.dart';
 import 'services/notifier.dart';
 import 'services/web_env.dart';
 import 'ui/design.dart' show Brand;
@@ -21,6 +22,7 @@ Future<void> main(List<String> args) async {
   try {
     await Notifier.init();
   } catch (_) {}
+  await SessionKeepAlive.init(); // Android: the session keep-alive alarm
   final app = await AppState.create();
   // Windows only (no-op elsewhere): tray icon, close-to-tray, hidden start.
   await DesktopTray.init(app, args: args);

@@ -58,8 +58,9 @@ Future<void> runLmsCheck() async {
   try {
     now = await fetch();
   } on SessionExpiredException {
+    await SessionLog.add(storage, 'ended', 'background');
     // Your server's session or a silent sign-in with the saved password.
-    if (!await renewLmsSession(client, settings, storage)) {
+    if (!await renewLmsSession(client, settings, storage, where: 'background')) {
       await Notifier.notifySessionExpired(settings, storage);
       return;
     }

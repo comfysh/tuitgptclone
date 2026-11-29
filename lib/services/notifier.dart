@@ -269,6 +269,41 @@ class Notifier {
         quiet: quiet, lines: lines, route: 'inbox');
   }
 
+  static const _focusId = 930000;
+
+  /// "Focus done" at [at] (the focus timer). Shown even with LMS
+  /// notifications off: you started it yourself.
+  static Future<void> scheduleFocusEnd(DateTime at, String title, String body) async {
+    await cancelFocusEnd();
+    try {
+      await init();
+      await _plugin.zonedSchedule(
+        id: _focusId,
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _remindChannel.channelId,
+            _remindChannel.channelName,
+            channelDescription: _remindChannel.channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          windows: const WindowsNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: title,
+        body: body,
+      );
+    } catch (_) {}
+  }
+
+  static Future<void> cancelFocusEnd() async {
+    try {
+      await init();
+      await _plugin.cancel(id: _focusId);
+    } catch (_) {}
+  }
+
   static Future<void> notifySessionExpired(Settings settings, AppStorage storage) async {
     final state = await storage.readJson(storage.notifyStateFile);
     if (state['sessionNotified'] == true) return;

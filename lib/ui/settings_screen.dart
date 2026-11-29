@@ -17,6 +17,7 @@ import '../services/automation.dart';
 import '../services/background_login.dart';
 import '../services/notifier.dart';
 import '../services/server_link.dart';
+import '../services/session_renewal.dart';
 import 'ai_settings_page.dart';
 import 'automation_page.dart';
 import 'lms_web_page.dart';
@@ -778,8 +779,10 @@ class _SignInGroupState extends State<_SignInGroup> {
     final login = await Secrets.read(Secrets.lmsLogin);
     final pass = await Secrets.read(Secrets.lmsPassword);
     final status = await BackgroundLogin.status(storage);
+    final aliveAt = await SessionLog.aliveAt(storage);
     if (!mounted) return;
     setState(() {
+      _aliveAt = aliveAt;
       _login = login;
       _hasPassword = (pass ?? '').isNotEmpty;
       _status = status;
@@ -787,6 +790,7 @@ class _SignInGroupState extends State<_SignInGroup> {
   }
 
   bool get _saved => (_login ?? '').isNotEmpty && _hasPassword;
+  DateTime? _aliveAt;
 
   String _when(DateTime t, S s) =>
       dateOnly(t) == dateOnly(DateTime.now()) ? fmtTime(t) : fmtDateTime(t, s.lang);
@@ -910,6 +914,7 @@ class _SignInGroupState extends State<_SignInGroup> {
           st.autoLogin = v;
           st.backgroundLogin = v;
           app.touch();
+          app.configureBackground(); // starts or stops the keep-alive
         },
       ),
       if (_saved && auto)
@@ -925,7 +930,64 @@ class _SignInGroupState extends State<_SignInGroup> {
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
               : TextButton(onPressed: _tryNow, child: Text(s['slTryNow'])),
         ),
+      _Row(
+        icon: Icons.history_rounded,
+        color: Brand.info,
+        title: s['slHistory'],
+        subtitle: _aliveAt == null ? s['slHistoryNever'] : s.f('slHistorySub', {'time': _when(_aliveAt!, s)}),
+        onTap: () => _showHistory(context),
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
     ]);
+  }
+
+  Future<void> _showHistory(BuildContext context) async {
+    final s = S.read(context);
+    final events = await SessionLog.read(context.read<AppState>().storage);
+    if (!context.mounted) return;
+    String label(String e) => switch (e) {
+          'ended' => s['slEvEnded'],
+          'signedIn' => s['slEvSignedIn'],
+          'renewed:device' => s['slEvRenewedDevice'],
+          'renewed:server' => s['slEvRenewedServer'],
+          'renewed:signIn' => s['slEvRenewedSignIn'],
+          'failed:noPassword' => s['slEvNoPassword'],
+          'failed:waiting' => s['slEvWaiting'],
+          'failed:refused' => s['slEvRefused'],
+          'failed:timeout' => s['slEvTimeout'],
+          _ => s['slEvError'],
+        };
+    String where(String? w) => switch (w) {
+          'background' => s['slWhereBackground'],
+          'alarm' => s['slWhereAlarm'],
+          'login' => s['slWhereLogin'],
+          _ => s['slWhereApp'],
+        };
+    (IconData, Color) look(String e) => e.startsWith('renewed') || e == 'signedIn'
+        ? (Icons.check_circle_outline_rounded, Brand.success)
+        : e == 'ended'
+            ? (Icons.logout_rounded, Brand.warning)
+            : (Icons.error_outline_rounded, Brand.danger);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: 0.7,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+          Text(s['slHistory'], style: Theme.of(ctx).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          if (events.isEmpty) Text(s['slHistoryEmpty']),
+          for (final e in events)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(look(e.event).$1, color: look(e.event).$2),
+              title: Text(label(e.event)),
+              subtitle: Text('${_when(e.at, s)} · ${where(e.where)}'),
+            ),
+        ]),
+      ),
+    );
   }
 }
 

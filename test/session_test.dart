@@ -4,7 +4,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tuitmate/core/storage.dart';
 import 'package:tuitmate/lms/lms_client.dart';
+import 'package:tuitmate/services/session_renewal.dart';
 
 void main() {
   late Directory tmp;
@@ -42,5 +44,22 @@ void main() {
 
   test('cookies without a session are not a sign-in', () async {
     expect(await LmsClient.signedInWith([Cookie('XSRF-TOKEN', 'x')]), isFalse);
+  });
+
+  test('session history: newest first, repeats within 10 minutes once, at most 30', () async {
+    final storage = AppStorage.useDirectory(tmp);
+    await SessionLog.add(storage, 'ended', 'alarm');
+    await SessionLog.add(storage, 'ended', 'app'); // the same moment from another part: once
+    await SessionLog.add(storage, 'renewed:signIn', 'alarm');
+    var log = await SessionLog.read(storage);
+    expect(log.map((e) => (e.event, e.where)), [('renewed:signIn', 'alarm'), ('ended', 'alarm')]);
+    for (var i = 0; i < 40; i++) {
+      await SessionLog.add(storage, i.isEven ? 'ended' : 'renewed:device', 'app');
+    }
+    log = await SessionLog.read(storage);
+    expect(log, hasLength(30));
+    expect(await SessionLog.aliveAt(storage), isNull);
+    await SessionLog.alive(storage);
+    expect(await SessionLog.aliveAt(storage), isNotNull);
   });
 }

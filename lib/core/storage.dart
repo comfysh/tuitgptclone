@@ -36,6 +36,9 @@ class AppStorage {
   /// Everything that changed in LMS, for the Inbox (lib/services/inbox.dart).
   File get inboxFile => File(_p('inbox.json'));
 
+  /// Focus sessions and the one running (lib/services/focus.dart).
+  File get focusFile => File(_p('focus.json'));
+
   /// Webhook delivery state and the queue of events not delivered yet (automation).
   File get automationFile => File(_p('automation.json'));
   Directory get chatFilesDir => Directory(_p('chat_files'));
@@ -92,7 +95,7 @@ class AppStorage {
 
   /// Removes everything tied to the signed-in account.
   Future<void> clearAll() async {
-    for (final f in [snapshotFile, notifyStateFile, chatsFile, automationFile, inboxFile]) {
+    for (final f in [snapshotFile, notifyStateFile, chatsFile, automationFile, inboxFile, focusFile]) {
       try {
         if (await f.exists()) await f.delete();
       } catch (_) {}

@@ -29,6 +29,7 @@ import 'package:tuitmate/ui/courses_screen.dart';
 import 'package:tuitmate/ui/deadlines_screen.dart';
 import 'package:tuitmate/ui/exams_screen.dart';
 import 'package:tuitmate/ui/files_screen.dart';
+import 'package:tuitmate/ui/focus_page.dart';
 import 'package:tuitmate/ui/grades_screen.dart';
 import 'package:tuitmate/ui/design.dart' show Brand, AppStyle, AppCard;
 import 'package:tuitmate/ui/home_shell.dart';
@@ -218,6 +219,7 @@ void main() {
     'theme_picker': () => _AutoOpen(showThemePicker),
     'server_connect': () => _AutoOpen(showServerConnect),
     'today_customizer': () => _AutoOpen(showTodayCustomizer),
+    'focus': () => const FocusPage(),
     'today_all': () => const _AllSections(TodayScreen()),
     'shell_start_inbox': () => const _StartHub('inbox', HomeShell()),
   };
@@ -408,7 +410,7 @@ void main() {
   test('Today layout: saved order, hidden sections, unknown and new names', () async {
     expect(todayLayout(app.settings).where((e) => e.$2).map((e) => e.$1), [
       TodaySection.agenda, TodaySection.whatsNew, TodaySection.due, TodaySection.numbers,
-      TodaySection.nextExam, TodaySection.debt, TodaySection.tomorrow,
+      TodaySection.nextExam, TodaySection.debt, TodaySection.tomorrow, TodaySection.focus,
     ]);
     app.settings.todayLayout = ['due', '-agenda', 'gone', 'news', 'due'];
     final l = todayLayout(app.settings);
@@ -419,6 +421,34 @@ void main() {
     expect(app.settings.todayLayout, isNull);
   });
 
+
+  testWidgets('Focus: pick, start, the ring runs, stop counts nothing under 5 min', (tester) async {
+    Future<void> real() async {
+      for (var i = 0; i < 15; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await pumpApp(tester, const FocusPage());
+    await real();
+    final s = S('uz');
+    expect(find.text(s['fcStart']), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    await tester.tap(find.text(s.f('fcMin', {'n': 45})));
+    await tester.pump();
+    expect(find.text('45:00'), findsOneWidget);
+    await tester.tap(find.text(s['fcStart']));
+    await real();
+    expect(find.text(s['fcStop']), findsOneWidget);
+    if (autoUpdateGoldenFiles) await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/focus_running_412.png'));
+    await tester.tap(find.text(s['fcStop']));
+    await real();
+    expect(find.text(s['fcTooShort']), findsOneWidget);
+    expect(find.text(s['fcStart']), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    app.dispose();
+  });
 }
 
 /// Today with every section switched on, in the default order.

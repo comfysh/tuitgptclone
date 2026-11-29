@@ -8,14 +8,18 @@ import 'nav.dart';
 import 'widgets.dart';
 
 /// The parts of the Today screen, in their default order.
-enum TodaySection { agenda, whatsNew, due, numbers, nextExam, debt, tomorrow, workload, attendance, news }
+enum TodaySection { agenda, whatsNew, due, numbers, nextExam, debt, tomorrow, focus, workload, attendance, news }
 
 /// Shown by default; the others can be switched on in "Customize Today".
 const _offByDefault = {TodaySection.workload, TodaySection.attendance, TodaySection.news};
 
 /// On PC Today has two columns: the day (left) and everything else (right).
 bool isDayColumn(TodaySection t) =>
-    t == TodaySection.agenda || t == TodaySection.tomorrow || t == TodaySection.workload || t == TodaySection.attendance;
+    t == TodaySection.agenda ||
+    t == TodaySection.tomorrow ||
+    t == TodaySection.focus ||
+    t == TodaySection.workload ||
+    t == TodaySection.attendance;
 
 /// The sections in the saved order with on/off. Names the app no longer knows
 /// are dropped; sections added in a later version join at the end with their
@@ -46,6 +50,7 @@ String todaySectionLabel(TodaySection t, S s) => switch (t) {
       TodaySection.nextExam => s['tlNextExam'],
       TodaySection.debt => s['tlDebt'],
       TodaySection.tomorrow => s['tdTomorrow'],
+      TodaySection.focus => s['fcSection'],
       TodaySection.workload => s['wlTitle'],
       TodaySection.attendance => s['tlAttendance'],
       TodaySection.news => s['tlNews'],
@@ -59,6 +64,7 @@ IconData todaySectionIcon(TodaySection t) => switch (t) {
       TodaySection.nextExam => Icons.fact_check_outlined,
       TodaySection.debt => Icons.account_balance_wallet_outlined,
       TodaySection.tomorrow => Icons.wb_twilight_rounded,
+      TodaySection.focus => Icons.timer_outlined,
       TodaySection.workload => Icons.bar_chart_rounded,
       TodaySection.attendance => Icons.event_busy_outlined,
       TodaySection.news => Icons.campaign_outlined,

@@ -20,6 +20,7 @@ import 'files.dart';
 import 'lms_web_page.dart';
 import 'nav.dart';
 import 'widgets.dart';
+import 'calendar_export.dart';
 import 'workload.dart';
 
 /// Where a task stands (the four summary tiles).
@@ -224,6 +225,9 @@ class _DeadlinesScreenState extends State<DeadlinesScreen> {
     return PageScaffold(
       title: s['deadlines'],
       lmsPath: '/student/my-courses',
+      actions: [
+        if (!snap.isEmpty) HeaderButton(icon: Icons.event_available_rounded, tooltip: s['calExport'], onPressed: () => exportCalendar(context)),
+      ],
       children: [
         if (snap.isEmpty) ...[
           if (!app.syncing)

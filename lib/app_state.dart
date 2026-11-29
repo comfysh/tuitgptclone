@@ -16,6 +16,7 @@ import 'services/background.dart';
 import 'services/background_login.dart';
 import 'services/home_widget_service.dart';
 import 'services/inbox.dart';
+import 'services/keep_alive.dart';
 import 'services/notifier.dart';
 import 'services/server_link.dart';
 import 'services/session_renewal.dart';
@@ -156,6 +157,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await Background.configure(settings);
     } catch (_) {}
+    // Keeps the LMS session alive while the phone sleeps (Android).
+    await SessionKeepAlive.configure(settings, signedIn: loggedIn);
     _startTimer();
   }
 
@@ -217,6 +220,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     sessionExpired = false;
     unawaited(shareSessionIfNeeded(client, force: true)); // your server keeps it alive
     unawaited(BackgroundLogin.reset(storage)); // signed in by hand: background re-login may try again
+    unawaited(SessionLog.add(storage, 'signedIn', 'login'));
     notifyListeners();
     await Notifier.requestPermission();
     await configureBackground();
@@ -288,6 +292,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       }
     } on SessionExpiredException {
       if (loggedIn && client.epoch == epoch) {
+        if (!_reloggedIn) await SessionLog.add(storage, 'ended', 'app');
         // Get a working session without asking (your server's, or a silent
         // sign-in with the saved password), then sync once more.
         final renewed = !_reloggedIn && await renewSession();
@@ -327,7 +332,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   /// Renews the LMS session silently (see [renewLmsSession]); callers at the
   /// same moment share one attempt.
   Future<bool> renewSession({bool force = false}) =>
-      _renewing ??= renewLmsSession(client, settings, storage, force: force).whenComplete(() {
+      _renewing ??= renewLmsSession(client, settings, storage, force: force, where: 'app').whenComplete(() {
         _renewing = null;
       });
 
@@ -445,6 +450,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       try {
         await Background.cancel();
       } catch (_) {}
+      await SessionKeepAlive.configure(settings, signedIn: false);
       await HomeWidgetService.clear(); // nothing personal on the home screen
       await WebEnv.clearCookies();
       await storage.clearAll();

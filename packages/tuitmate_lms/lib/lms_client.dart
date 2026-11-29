@@ -92,12 +92,12 @@ class LmsClient {
 
   /// Asks LMS whether the stored session is still signed in (one small
   /// request). Throws on network problems: "don't know" is not "no".
-  Future<bool> isSignedIn() async => signedInWith(await currentCookies());
+  Future<bool> isSignedIn({int? semesterId}) async => signedInWith(await currentCookies(), semesterId: semesterId);
 
   /// Whether LMS accepts [cookies] as a signed-in session. Used before
   /// trusting cookies taken from a browser: LMS also gives visitors who are
   /// not signed in a session cookie.
-  static Future<bool> signedInWith(List<Cookie> cookies) async {
+  static Future<bool> signedInWith(List<Cookie> cookies, {int? semesterId}) async {
     if (!cookies.any((c) => c.name.toLowerCase().contains('session'))) return false;
     final dio = Dio(BaseOptions(
       baseUrl: lmsBase,
@@ -110,7 +110,7 @@ class LmsClient {
       // An XHR to a student-only address: 401 (or a redirect to the login
       // page) without a session; anything else means LMS knows who we are.
       final r = await dio.get<dynamic>(
-        '/student/my-courses/data?semester_id=0',
+        '/student/my-courses/data?semester_id=${semesterId ?? 0}',
         options: Options(responseType: ResponseType.plain, headers: {
           'User-Agent': userAgent,
           'Accept': 'application/json, text/javascript, */*; q=0.01',

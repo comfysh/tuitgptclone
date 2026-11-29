@@ -4,6 +4,27 @@ All notable changes to TuitMate. The release notes on GitHub are taken from this
 add a section `## [x.y.z] - date` and raise `version:` in `pubspec.yaml` (and `lib/core/version.dart`)
 to publish a new release.
 
+## [1.5.0] - 2026-11-29
+
+The LMS session is now kept alive while your phone sleeps, plus a focus timer and calendar export.
+
+### Highlights
+- **Session keep-alive (Android)**: LMS ends a session after 2 hours without a request, and Android
+  holds back background work for hours in deep sleep, so overnight the session used to end and the
+  app had to sign in again (which reCAPTCHA sometimes refuses). Now a small request every 30 minutes,
+  also in deep sleep, keeps it alive; if LMS ends it anyway, it is renewed right away. It runs while
+  *Sign in automatically* is on, also with notifications off, and starts again after a restart of
+  the phone.
+- **Session history** (*Profile › Sign-in*): when the session was last kept alive, when LMS ended it,
+  and how it came back (session from the other part of the app, your server, or a new automatic
+  sign-in), or why not (no saved password, LMS refused, waiting after a failed try).
+- **Focus timer**: pick a subject and 25, 45, 60 or 90 minutes; a ring counts down and a notification
+  comes at the end, also with the app closed. Study time per subject this week. On Today as
+  *Study time*, and in Ask.
+- **Add to my calendar**: your open deadlines (with reminders a day and 3 hours before), exams and the
+  next two weeks of classes as a calendar file for Google Calendar, Outlook or the phone's calendar.
+  Importing it again updates the events instead of copying them. Plan › Deadlines, and in Ask.
+
 ## [1.4.1] - 2026-11-10
 
 Fixes "session expired" and other bugs found in a review of the whole app and server.
